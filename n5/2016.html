@@ -139,11 +139,17 @@ header p::selection {
 	height: 50%;
 	fill: var(--text2);
 }
-#play-svg {
+#play svg:first-child {
 	left: 54%;
 }
-#pause-svg {
+#play svg:last-child {
 	left: 51%;
+}
+#play[data-playing="0"] svg:last-child {
+	display: none;
+}
+#play[data-playing="1"] svg:first-child {
+	display: none;
 }
 .question {
 	background: transparent;
@@ -303,22 +309,23 @@ header p::selection {
 				<svg xmlns="http://www.w3.org/2000/svg" style="left: 48%;" viewBox="0 0 512 512"><path d="M459.5 440.6c9.5 7.9 22.8 9.7 34.1 4.4s18.4-16.6 18.4-29l0-320c0-12.4-7.2-23.7-18.4-29s-24.5-3.6-34.1 4.4L288 214.3l0 41.7 0 41.7L459.5 440.6zM256 352l0-96 0-128 0-32c0-12.4-7.2-23.7-18.4-29s-24.5-3.6-34.1 4.4l-192 160C4.2 237.5 0 246.5 0 256s4.2 18.5 11.5 24.6l192 160c9.5 7.9 22.8 9.7 34.1 4.4s18.4-16.6 18.4-29l0-64z"/></svg>
 				<p id="prevq">3a</p>
 			</button>
-			<button id="play" onclick="playpause()">
-				<svg id="play-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80L0 432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg>
-				<svg id="pause-svg" hidden xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><path d="M48 64C21.5 64 0 85.5 0 112L0 400c0 26.5 21.5 48 48 48l32 0c26.5 0 48-21.5 48-48l0-288c0-26.5-21.5-48-48-48L48 64zm192 0c-26.5 0-48 21.5-48 48l0 288c0 26.5 21.5 48 48 48l32 0c26.5 0 48-21.5 48-48l0-288c0-26.5-21.5-48-48-48l-32 0z"/></svg>
+			<button id="play" onclick="playpause()" data-playing="0">
+				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80L0 432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg>
+				<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><path d="M48 64C21.5 64 0 85.5 0 112L0 400c0 26.5 21.5 48 48 48l32 0c26.5 0 48-21.5 48-48l0-288c0-26.5-21.5-48-48-48L48 64zm192 0c-26.5 0-48 21.5-48 48l0 288c0 26.5 21.5 48 48 48l32 0c26.5 0 48-21.5 48-48l0-288c0-26.5-21.5-48-48-48l-32 0z"/></svg>
 			</button>
 			<button class="question" onclick="gotoq(1)">
 				<svg xmlns="http://www.w3.org/2000/svg" style="left: 52%;" viewBox="0 0 512 512"><path d="M52.5 440.6c-9.5 7.9-22.8 9.7-34.1 4.4S0 428.4 0 416L0 96C0 83.6 7.2 72.3 18.4 67s24.5-3.6 34.1 4.4L224 214.3l0 41.7 0 41.7L52.5 440.6zM256 352l0-96 0-128 0-32c0-12.4 7.2-23.7 18.4-29s24.5-3.6 34.1 4.4l192 160c7.3 6.1 11.5 15.1 11.5 24.6s-4.2 18.5-11.5 24.6l-192 160c-9.5 7.9-22.8 9.7-34.1 4.4s-18.4-16.6-18.4-29l0-64z"/></svg>
 				<p id="nextq">3b</p>
 			</button>
 			<p id="curq">Current Question: Intro</p>
-			<input type="range" id="slider" min="0" max="100" value="0" aria-label="Audio Progress Slider" onchange="seek(this.value)">
+			<input type="range" id="slider" min="0" max="100" value="0" aria-label="Audio Progress Slider" oninput="seek(this.value)">
 		</div>
 	</main>
 
 	<script>
 		const audio = document.getElementById('audio');
 		const slider = document.getElementById('slider');
+		const playbtn = document.getElementById('play');
 
 		const bookmarks = [ ["Intro", 0], ["1a", 60], ["1b", 111], ["1c", 157], ["1d", 202], ["1e", 248], ["1f", 294], ["2", 336], ["3", 640], ["4a", 1052], ["4b", 1100], ["4c", 1156], ["4d", 1198], ["4e", 1249], ["4f", 1297], ["4g", 1376], ["5", 1414], ["6", 1690], ["7a", 1878], ["7b", 1969], ["8", 2049], ["", audio.duration] ];
 
@@ -342,8 +349,10 @@ header p::selection {
 		}
 
 		function gotoq(step) {
-			let question = getquestion() + step;
-			audio.currentTime = bookmarks[question][1];
+			let q = getquestion() + step;
+			console.log(q, bookmarks.length);
+			if (q < 0 || q >= bookmarks.length - 1) return;
+			audio.currentTime = bookmarks[q][1];
 			seek((audio.currentTime / audio.duration) * 100, true);
 			fixTimestamp();
 			fixquestion();
@@ -355,15 +364,9 @@ header p::selection {
 		}
 
 		function playpause() {
-			if (audio.paused) {
-				audio.play();
-				document.getElementById('play-svg').hidden = true;
-				document.getElementById('pause-svg').hidden = false;
-			} else {
-				audio.pause();
-				document.getElementById('play-svg').hidden = false;
-				document.getElementById('pause-svg').hidden = true;
-			}
+			playbtn.dataset.playing = audio.paused ? '1' : '0';
+			if (audio.paused) audio.play();
+			else audio.pause();
 		}
 
 		function fixTimestamp() {
@@ -402,14 +405,7 @@ header p::selection {
 			seek((audio.currentTime / audio.duration) * 100, true);
 			fixTimestamp();
 			fixquestion();
-
-			if (audio.paused) {
-				document.getElementById('play-svg').hidden = false;
-				document.getElementById('pause-svg').hidden = true;
-			} else {
-				document.getElementById('play-svg').hidden = true;
-				document.getElementById('pause-svg').hidden = false;
-			}
+			playbtn.dataset.playing = audio.paused ? '0' : '1';
 		});
 	</script>
 </body>
